@@ -1,0 +1,15 @@
+{
+  "name": "mealheiro",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Mealheiro",
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}
