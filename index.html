@@ -316,6 +316,63 @@ details summary{cursor:pointer}
   .people{grid-template-columns:1fr 1fr}
   .people .me{grid-column:1/3}
 }
+
+/* ===== v3: tabs, supplier list, currency, piggy choice ===== */
+/* the empty message bubble used to peek above the bottom edge on phones */
+#toast{opacity:0;visibility:hidden;transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .2s,visibility 0s .3s}
+#toast.show{opacity:1;visibility:visible;transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .2s}
+.maintabs{position:sticky;top:0;z-index:12;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
+  margin:0 -16px 18px;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.maintabs::-webkit-scrollbar{display:none}
+.maintabs button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;
+  padding:8px 14px;font-weight:800;font-size:.95rem;min-height:42px;white-space:nowrap;box-shadow:var(--shadow-sm)}
+.maintabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.maintabs .ti{font-size:1.1rem;line-height:1}
+.view[hidden]{display:none!important}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.cardhead h2{margin:0}
+#listSum{margin:4px 0 8px;font-weight:800}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;align-items:start}
+.setgrid .wide{grid-column:1/-1}
+.setgrid .card h2{display:flex;gap:8px;align-items:center}
+.setgrid .people{grid-template-columns:1fr 1fr}
+.setgrid .people .me{grid-column:1/3}
+/* amount + currency */
+.valrow{display:flex;gap:6px;align-items:center}
+.valrow input{flex:1;min-width:0}
+.valrow select{width:auto!important;flex:none;padding:10px 6px!important;font-weight:800}
+.conv{font-weight:900;white-space:nowrap;color:var(--muted)}
+.field.rate{background:var(--soft);border:1px dashed var(--line);border-radius:14px;padding:10px 12px}
+.field.rate input{background:var(--card)}
+.orig{display:block;font-size:.78rem;font-weight:700;color:var(--muted);text-align:right}
+.ratesrow{display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:800}
+.ratesrow input{width:110px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:38px}
+.shared-tag.nosplit{background:var(--sun)}
+/* supplier list */
+.sugg-field{position:relative}
+.sugg-in{display:flex;gap:6px}
+.sugg-in input{flex:1;min-width:0}
+.sugg-btn{flex:none;width:46px;border:1px solid var(--line);background:var(--soft);border-radius:12px;font-size:1rem;font-weight:900}
+.sugg{position:absolute;left:0;right:0;top:100%;z-index:25;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);max-height:min(300px,45vh);overflow:auto;padding:4px}
+.sugg .sh{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 10px;font-size:.8rem;font-weight:800;color:var(--muted);position:sticky;top:-4px;background:var(--bg)}
+.sugg .sh button{border:none;background:var(--soft);border-radius:999px;width:32px;height:32px;font-weight:900}
+.sugg .opt{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:none;background:none;padding:10px;border-radius:10px;font-weight:700;min-height:42px}
+.sugg .opt small{color:var(--muted);font-weight:600}
+.sugg .opt:hover,.sugg .opt.on{background:var(--soft)}
+/* piggy picker */
+.pigpick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pigpick button{border:2px solid var(--line);background:var(--soft);border-radius:18px;padding:12px;display:grid;gap:6px;justify-items:center;font-weight:800}
+.pigpick button[aria-pressed="true"]{border-color:#A99CD6;background:var(--card);box-shadow:0 0 0 3px rgba(169,156,214,.35)}
+.pigpick svg{width:110px;height:92px;overflow:visible}
+@media (max-width:900px){ .grid.view{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:620px){
+  .maintabs{margin:0 -12px 14px;padding-left:12px;padding-right:12px}
+  .maintabs button{padding:7px 12px;font-size:.9rem}
+  .setgrid{gap:14px}
+}
+.form-card{top:calc(env(safe-area-inset-top,0px) + 78px)}
+.row2.dv{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -325,29 +382,7 @@ details summary{cursor:pointer}
 
   <header class="top">
     <div class="brand">
-      <div class="pig-wrap" id="pigWrap">
-        <svg id="pig" viewBox="0 0 120 100" aria-hidden="true">
-          <g stroke="#3A3550" stroke-width="2.4" stroke-linejoin="round">
-            <rect x="32" y="80" width="13" height="15" rx="5" fill="#E2A9BA"/>
-            <rect x="75" y="80" width="13" height="15" rx="5" fill="#E2A9BA"/>
-            <path d="M33 34 L28 10 L50 26 Z" fill="#E2A9BA"/>
-            <path d="M87 34 L92 10 L70 26 Z" fill="#E2A9BA"/>
-            <path d="M101 58 q10 -4 6 -12 q-4 -5 -8 1" fill="none" stroke-linecap="round"/>
-            <ellipse cx="60" cy="56" rx="43" ry="34" fill="#ECBBCA"/>
-            <ellipse cx="60" cy="64" rx="14" ry="9.5" fill="#F6D3DD"/>
-          </g>
-          <rect x="49" y="25" width="22" height="5" rx="2.5" fill="#3A3550"/>
-          <circle cx="55" cy="64" r="2.3" fill="#3A3550"/>
-          <circle cx="65" cy="64" r="2.3" fill="#3A3550"/>
-          <circle cx="44" cy="48" r="4.2" fill="#3A3550"/>
-          <circle cx="76" cy="48" r="4.2" fill="#3A3550"/>
-          <circle cx="45.5" cy="46.5" r="1.3" fill="#fff"/>
-          <circle cx="77.5" cy="46.5" r="1.3" fill="#fff"/>
-          <ellipse cx="34" cy="60" rx="6" ry="3.5" fill="#DE8CA4" opacity=".55"/>
-          <ellipse cx="86" cy="60" rx="6" ry="3.5" fill="#DE8CA4" opacity=".55"/>
-          <path id="pigMouth" d="M52 78 Q60 85 68 78" fill="none" stroke="#3A3550" stroke-width="3" stroke-linecap="round"/>
-        </svg>
-      </div>
+      <div class="pig-wrap" id="pigWrap"><svg id="pig" viewBox="0 0 120 100" aria-hidden="true"></svg></div>
       <div>
         <h1 data-t="title"></h1>
         <p id="pigSays"></p>
@@ -370,13 +405,24 @@ details summary{cursor:pointer}
     </div>
   </header>
 
-  <section class="totals">
+  <nav class="maintabs" id="mainTabs" role="tablist">
+    <button role="tab" data-view="home" aria-selected="true"><span class="ti">🐷</span><span data-t="vHome"></span></button>
+    <button role="tab" data-view="extrato" aria-selected="false"><span class="ti">📜</span><span data-t="vList"></span></button>
+    <button role="tab" data-view="break" aria-selected="false"><span class="ti">🍩</span><span data-t="vBreak"></span></button>
+    <button role="tab" data-view="joint" aria-selected="false"><span class="ti">🤝</span><span data-t="vJoint"></span></button>
+    <button role="tab" data-view="orc" aria-selected="false"><span class="ti">🎯</span><span data-t="vBudget"></span></button>
+    <button role="tab" data-view="fixas" aria-selected="false"><span class="ti">🔁</span><span data-t="vFixed"></span></button>
+    <button role="tab" data-view="set" aria-selected="false"><span class="ti">⚙️</span><span data-t="vSet"></span></button>
+  </nav>
+
+  <section class="totals" id="totals">
     <div class="stat"><div class="lbl">⬇️ <span data-t="tIn"></span></div><div class="val" id="tEnt"></div><div class="sub" id="tEntN"></div></div>
     <div class="stat"><div class="lbl">⬆️ <span data-t="tOut"></span></div><div class="val" id="tSai"></div><div class="sub" id="tSaiN"></div></div>
     <div class="stat"><div class="lbl">🐷 <span data-t="tBal"></span></div><div class="val" id="tSal"></div><div class="sub" id="tSalN"></div></div>
   </section>
 
-  <main class="grid">
+  <!-- ============ HOME: record an entry ============ -->
+  <main class="grid view" data-v="home">
     <section class="card form-card" id="formCard">
       <h2 id="formTitle"></h2>
 
@@ -385,14 +431,20 @@ details summary{cursor:pointer}
         <button data-tipo="entrada" aria-pressed="false" data-t="in1"></button>
       </div>
 
-      <div class="row2">
+      <div class="row2 dv">
         <div class="field"><label for="fDate" data-t="date"></label><input type="date" id="fDate"></div>
-        <div class="field"><label for="fVal" id="fValLbl"></label><input id="fVal" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="fVal" data-t="amount"></label>
+          <div class="valrow"><input id="fVal" inputmode="decimal" autocomplete="off"><select id="fCur" aria-label="Currency"></select></div></div>
       </div>
-      <div class="field">
+      <div class="field rate" id="fRateRow" hidden>
+        <label for="fRate" id="fRateLbl"></label>
+        <div class="valrow"><input id="fRate" inputmode="decimal" autocomplete="off"><span id="fConv" class="conv"></span></div>
+        <p class="hint" style="margin:4px 0 0" data-t="rateHint"></p>
+      </div>
+      <div class="field sugg-field">
         <label for="fForn" data-t="supplier"></label>
-        <input id="fForn" list="fornList" autocomplete="off">
-        <datalist id="fornList"></datalist>
+        <div class="sugg-in"><input id="fForn" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fornSug"><button type="button" id="fornBtn" class="sugg-btn" aria-label="Suppliers">▾</button></div>
+        <div id="fornSug" class="sugg" role="listbox" hidden></div>
       </div>
       <div class="row2">
         <div class="field"><label for="fCat" data-t="category"></label><select id="fCat"></select></div>
@@ -412,82 +464,157 @@ details summary{cursor:pointer}
     </section>
 
     <section class="card">
-      <div class="tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-tab="lista">📋 <span data-t="tabList"></span></button>
-        <button role="tab" aria-selected="false" data-tab="break">🍩 <span data-t="tabBreak"></span></button>
-        <button role="tab" aria-selected="false" data-tab="joint">🤝 <span data-t="tabJoint"></span></button>
-        <button role="tab" aria-selected="false" data-tab="orc">🎯 <span data-t="tabBudget"></span></button>
-        <button role="tab" aria-selected="false" data-tab="fixas">🔁 <span data-t="tabFixed"></span></button>
-        <button role="tab" aria-selected="false" data-tab="cats">🏷️ <span data-t="tabCats"></span></button>
-      </div>
-
-      <div data-pane="lista">
-        <div class="toolbar">
-          <input id="qSearch">
-          <select id="qCat"></select>
-          <select id="qTipo">
-            <option value="" data-t="fAll"></option>
-            <option value="saida" data-t="fOut"></option>
-            <option value="entrada" data-t="fIn"></option>
-            <option value="joint" data-t="fJoint"></option>
-          </select>
-        </div>
-        <div id="list"></div>
-      </div>
-
-      <div data-pane="break" hidden><div id="breakEl"></div></div>
-
-      <div data-pane="joint" hidden>
-        <div id="jointEl"></div>
-        <div class="section-title" data-t="peopleTitle"></div>
-        <div class="people">
-          <div><label for="p0" data-t="person1"></label><input id="p0"></div>
-          <div><label for="p1" data-t="person2"></label><input id="p1"></div>
-          <div class="me"><label for="pMe" data-t="deviceOf"></label><select id="pMe"></select></div>
-        </div>
-        <p class="hint" style="margin-top:8px" data-t="peopleHint"></p>
-        <div class="section-title">📶 <span data-t="syncTitle"></span></div>
-        <div id="syncBox"></div>
-        <div id="undoBox" hidden></div>
-      </div>
-
-      <div data-pane="orc" hidden><div id="orcEl"></div></div>
-
-      <div data-pane="fixas" hidden>
-        <p class="hint" data-t="fixedHint"></p>
-        <div id="fixasEl"></div>
-      </div>
-
-      <div data-pane="cats" hidden>
-        <p class="hint" data-t="catsHint"></p>
-        <div id="catsEl"></div>
-        <div class="newcat">
-          <input id="ncEmoji" maxlength="4" placeholder="😀">
-          <input id="ncName">
-          <input id="ncColor" type="color" value="#B9AEDD">
-          <select id="ncTipo" class="full">
-            <option value="saida" data-t="forOut"></option>
-            <option value="entrada" data-t="forIn"></option>
-          </select>
-          <button class="btn small full" id="ncAdd" data-t="createCat"></button>
-        </div>
-      </div>
+      <div class="cardhead"><h2 data-t="recent"></h2><button class="btn small" data-go="extrato" data-t="seeAll"></button></div>
+      <div id="recent"></div>
     </section>
   </main>
 
-  <footer>
-    <button class="btn small" id="expJson">💾 <span data-t="saveCopy"></span></button>
-    <button class="btn small" id="impJson">📂 <span data-t="openCopy"></span></button>
-    <button class="btn small" id="expCsv">📊 <span data-t="exportCsv"></span></button>
-    <input type="file" id="impFile" accept=".json,application/json" hidden>
-    <div class="prefs">
-      <label>🌐 <span data-t="language"></span>
-        <select id="prefLang"><option value="en">English</option><option value="pt">Português</option></select></label>
-      <label>💱 <span data-t="currency"></span>
-        <select id="prefCur"><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option></select></label>
-    </div>
-    <p class="note" data-t="footNote"></p>
-  </footer>
+  <!-- ============ STATEMENT ============ -->
+  <main class="view" data-v="extrato" hidden>
+    <section class="card">
+      <h2 data-t="vListTitle"></h2>
+      <div class="toolbar">
+        <input id="qSearch">
+        <select id="qCat"></select>
+        <select id="qTipo">
+          <option value="" data-t="fAll"></option>
+          <option value="saida" data-t="fOut"></option>
+          <option value="entrada" data-t="fIn"></option>
+          <option value="joint" data-t="fJoint"></option>
+        </select>
+      </div>
+      <div id="listSum" class="hint"></div>
+      <div id="list"></div>
+    </section>
+  </main>
+
+  <main class="view" data-v="break" hidden><section class="card"><h2 data-t="vBreakTitle"></h2><div id="breakEl"></div></section></main>
+
+  <main class="view" data-v="joint" hidden>
+    <section class="card">
+      <h2 data-t="vJointTitle"></h2>
+      <div id="jointEl"></div>
+      <div class="section-title">📶 <span data-t="syncTitle"></span></div>
+      <div id="syncBox"></div>
+      <div id="undoBox" hidden></div>
+    </section>
+  </main>
+
+  <main class="view" data-v="orc" hidden><section class="card"><h2 data-t="vBudgetTitle"></h2><div id="orcEl"></div></section></main>
+
+  <main class="view" data-v="fixas" hidden>
+    <section class="card"><h2 data-t="vFixedTitle"></h2><p class="hint" data-t="fixedHint"></p><div id="fixasEl"></div></section>
+  </main>
+
+  <!-- ============ SETTINGS ============ -->
+  <main class="view setgrid" data-v="set" hidden>
+    <section class="card">
+      <h2>🐷 <span data-t="pigTitle"></span></h2>
+      <div class="pigpick" id="pigPick">
+        <button type="button" data-pig="classic"><svg viewBox="0 0 120 100" aria-hidden="true">
+          <g stroke="#3A3550" stroke-width="2.4" stroke-linejoin="round">
+            <rect x="32" y="80" width="13" height="15" rx="5" fill="#E2A9BA"/>
+            <rect x="75" y="80" width="13" height="15" rx="5" fill="#E2A9BA"/>
+            <path d="M33 34 L28 10 L50 26 Z" fill="#E2A9BA"/>
+            <path d="M87 34 L92 10 L70 26 Z" fill="#E2A9BA"/>
+            <path d="M101 58 q10 -4 6 -12 q-4 -5 -8 1" fill="none" stroke-linecap="round"/>
+            <ellipse cx="60" cy="56" rx="43" ry="34" fill="#ECBBCA"/>
+            <ellipse cx="60" cy="64" rx="14" ry="9.5" fill="#F6D3DD"/>
+          </g>
+          <rect x="49" y="25" width="22" height="5" rx="2.5" fill="#3A3550"/>
+          <circle cx="55" cy="64" r="2.3" fill="#3A3550"/>
+          <circle cx="65" cy="64" r="2.3" fill="#3A3550"/>
+          <circle cx="44" cy="48" r="4.2" fill="#3A3550"/>
+          <circle cx="76" cy="48" r="4.2" fill="#3A3550"/>
+          <circle cx="45.5" cy="46.5" r="1.3" fill="#fff"/>
+          <circle cx="77.5" cy="46.5" r="1.3" fill="#fff"/>
+          <ellipse cx="34" cy="60" rx="6" ry="3.5" fill="#DE8CA4" opacity=".55"/>
+          <ellipse cx="86" cy="60" rx="6" ry="3.5" fill="#DE8CA4" opacity=".55"/>
+          <path  d="M52 78 Q60 85 68 78" fill="none" stroke="#3A3550" stroke-width="3" stroke-linecap="round"/>
+        </svg><span data-t="pigClassic"></span></button>
+        <button type="button" data-pig="cute"><svg viewBox="0 0 120 100" aria-hidden="true"><g>
+  <ellipse cx="60" cy="96" rx="30" ry="3.2" fill="#3A3550" opacity=".12"/>
+  <g stroke="#3A3550" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M99 61 q10 -1 8 -9 q-3 -5 -7 0" fill="none"/>
+    <rect x="38" y="83" width="13" height="12" rx="6" fill="#F4B3C6"/>
+    <rect x="69" y="83" width="13" height="12" rx="6" fill="#F4B3C6"/>
+    <path d="M31 33 Q22 11 41 19 Q46 24 44 29 Z" fill="#F7C6D4"/>
+    <path d="M89 33 Q98 11 79 19 Q74 24 76 29 Z" fill="#F7C6D4"/>
+    <ellipse cx="60" cy="57" rx="41" ry="37" fill="#F9CCD9"/>
+  </g>
+  <path d="M33 29 Q28 17 39 21 Q42 24 41 27 Z" fill="#F29DB6"/>
+  <path d="M87 29 Q92 17 81 21 Q78 24 79 27 Z" fill="#F29DB6"/>
+  <ellipse cx="60" cy="72" rx="25" ry="14" fill="#FCE0E8"/>
+  <ellipse cx="44" cy="33" rx="9" ry="4.5" fill="#fff" opacity=".45" transform="rotate(-20 44 33)"/>
+  <g transform="translate(33 21) rotate(-22)" stroke="#3A3550" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M0 0 L-9 -5 L-9 5 Z" fill="#B9AEDD"/><path d="M0 0 L9 -5 L9 5 Z" fill="#B9AEDD"/><circle r="2.6" fill="#D8CFF0"/>
+  </g>
+  <rect x="51" y="22" width="18" height="4.6" rx="2.3" fill="#3A3550"/>
+  <ellipse cx="44" cy="51" rx="6" ry="7.2" fill="#3A3550"/>
+  <ellipse cx="76" cy="51" rx="6" ry="7.2" fill="#3A3550"/>
+  <circle cx="46.2" cy="48" r="2.3" fill="#fff"/><circle cx="78.2" cy="48" r="2.3" fill="#fff"/>
+  <circle cx="42.4" cy="54.2" r="1.1" fill="#fff"/><circle cx="74.4" cy="54.2" r="1.1" fill="#fff"/>
+  <ellipse cx="31" cy="62" rx="6.5" ry="4" fill="#F28FAE" opacity=".6"/>
+  <ellipse cx="89" cy="62" rx="6.5" ry="4" fill="#F28FAE" opacity=".6"/>
+  <ellipse cx="60" cy="65" rx="11" ry="7.6" fill="#F4A9BF" stroke="#3A3550" stroke-width="2.3"/>
+  <ellipse cx="56" cy="65" rx="1.7" ry="2.6" fill="#3A3550"/><ellipse cx="64" cy="65" rx="1.7" ry="2.6" fill="#3A3550"/>
+  <path d="M101 22 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill="#F2DFAE" stroke="#3A3550" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M110 36 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1z" fill="#F2DFAE"/>
+  <path  d="M51 77 Q60 87 69 77" fill="none" stroke="#3A3550" stroke-width="3" stroke-linecap="round"/>
+</g>
+</svg><span data-t="pigCute"></span></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🌐 <span data-t="langCur"></span></h2>
+      <div class="prefs">
+        <label>🌐 <span data-t="language"></span>
+          <select id="prefLang"><option value="en">English</option><option value="pt">Português</option></select></label>
+        <label>💱 <span data-t="currency"></span>
+          <select id="prefCur"></select></label>
+      </div>
+      <p class="hint" data-t="curNote"></p>
+      <div id="ratesEl"></div>
+    </section>
+
+    <section class="card">
+      <h2 data-t="peopleTitle"></h2>
+      <div class="people">
+        <div><label for="p0" data-t="person1"></label><input id="p0"></div>
+        <div><label for="p1" data-t="person2"></label><input id="p1"></div>
+        <div class="me"><label for="pMe" data-t="deviceOf"></label><select id="pMe"></select></div>
+      </div>
+      <p class="hint" style="margin-top:8px" data-t="peopleHint"></p>
+    </section>
+
+    <section class="card">
+      <h2>💾 <span data-t="copiesTitle"></span></h2>
+      <div class="more">
+        <button class="btn small" id="expJson">💾 <span data-t="saveCopy"></span></button>
+        <button class="btn small" id="impJson">📂 <span data-t="openCopy"></span></button>
+        <button class="btn small" id="expCsv">📊 <span data-t="exportCsv"></span></button>
+      </div>
+      <input type="file" id="impFile" accept=".json,application/json" hidden>
+      <p class="hint" data-t="footNote"></p>
+    </section>
+
+    <section class="card wide">
+      <h2>🏷️ <span data-t="tabCats"></span></h2>
+      <p class="hint" data-t="catsHint"></p>
+      <div id="catsEl"></div>
+      <div class="newcat">
+        <input id="ncEmoji" maxlength="4" placeholder="😀">
+        <input id="ncName">
+        <input id="ncColor" type="color" value="#B9AEDD">
+        <select id="ncTipo" class="full">
+          <option value="saida" data-t="forOut"></option>
+          <option value="entrada" data-t="forIn"></option>
+        </select>
+        <button class="btn small full" id="ncAdd" data-t="createCat"></button>
+      </div>
+    </section>
+  </main>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -12897,6 +13024,9 @@ var qrcode = function() {
 </script>
 
 <script>
+const PIGS = {"classic": "\n          <g stroke=\"#3A3550\" stroke-width=\"2.4\" stroke-linejoin=\"round\">\n            <rect x=\"32\" y=\"80\" width=\"13\" height=\"15\" rx=\"5\" fill=\"#E2A9BA\"/>\n            <rect x=\"75\" y=\"80\" width=\"13\" height=\"15\" rx=\"5\" fill=\"#E2A9BA\"/>\n            <path d=\"M33 34 L28 10 L50 26 Z\" fill=\"#E2A9BA\"/>\n            <path d=\"M87 34 L92 10 L70 26 Z\" fill=\"#E2A9BA\"/>\n            <path d=\"M101 58 q10 -4 6 -12 q-4 -5 -8 1\" fill=\"none\" stroke-linecap=\"round\"/>\n            <ellipse cx=\"60\" cy=\"56\" rx=\"43\" ry=\"34\" fill=\"#ECBBCA\"/>\n            <ellipse cx=\"60\" cy=\"64\" rx=\"14\" ry=\"9.5\" fill=\"#F6D3DD\"/>\n          </g>\n          <rect x=\"49\" y=\"25\" width=\"22\" height=\"5\" rx=\"2.5\" fill=\"#3A3550\"/>\n          <circle cx=\"55\" cy=\"64\" r=\"2.3\" fill=\"#3A3550\"/>\n          <circle cx=\"65\" cy=\"64\" r=\"2.3\" fill=\"#3A3550\"/>\n          <circle cx=\"44\" cy=\"48\" r=\"4.2\" fill=\"#3A3550\"/>\n          <circle cx=\"76\" cy=\"48\" r=\"4.2\" fill=\"#3A3550\"/>\n          <circle cx=\"45.5\" cy=\"46.5\" r=\"1.3\" fill=\"#fff\"/>\n          <circle cx=\"77.5\" cy=\"46.5\" r=\"1.3\" fill=\"#fff\"/>\n          <ellipse cx=\"34\" cy=\"60\" rx=\"6\" ry=\"3.5\" fill=\"#DE8CA4\" opacity=\".55\"/>\n          <ellipse cx=\"86\" cy=\"60\" rx=\"6\" ry=\"3.5\" fill=\"#DE8CA4\" opacity=\".55\"/>\n          <path id=\"pigMouth\" d=\"M52 78 Q60 85 68 78\" fill=\"none\" stroke=\"#3A3550\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n        ", "cute": "<g>\n  <ellipse cx=\"60\" cy=\"96\" rx=\"30\" ry=\"3.2\" fill=\"#3A3550\" opacity=\".12\"/>\n  <g stroke=\"#3A3550\" stroke-width=\"2.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n    <path d=\"M99 61 q10 -1 8 -9 q-3 -5 -7 0\" fill=\"none\"/>\n    <rect x=\"38\" y=\"83\" width=\"13\" height=\"12\" rx=\"6\" fill=\"#F4B3C6\"/>\n    <rect x=\"69\" y=\"83\" width=\"13\" height=\"12\" rx=\"6\" fill=\"#F4B3C6\"/>\n    <path d=\"M31 33 Q22 11 41 19 Q46 24 44 29 Z\" fill=\"#F7C6D4\"/>\n    <path d=\"M89 33 Q98 11 79 19 Q74 24 76 29 Z\" fill=\"#F7C6D4\"/>\n    <ellipse cx=\"60\" cy=\"57\" rx=\"41\" ry=\"37\" fill=\"#F9CCD9\"/>\n  </g>\n  <path d=\"M33 29 Q28 17 39 21 Q42 24 41 27 Z\" fill=\"#F29DB6\"/>\n  <path d=\"M87 29 Q92 17 81 21 Q78 24 79 27 Z\" fill=\"#F29DB6\"/>\n  <ellipse cx=\"60\" cy=\"72\" rx=\"25\" ry=\"14\" fill=\"#FCE0E8\"/>\n  <ellipse cx=\"44\" cy=\"33\" rx=\"9\" ry=\"4.5\" fill=\"#fff\" opacity=\".45\" transform=\"rotate(-20 44 33)\"/>\n  <g transform=\"translate(33 21) rotate(-22)\" stroke=\"#3A3550\" stroke-width=\"1.6\" stroke-linejoin=\"round\">\n    <path d=\"M0 0 L-9 -5 L-9 5 Z\" fill=\"#B9AEDD\"/><path d=\"M0 0 L9 -5 L9 5 Z\" fill=\"#B9AEDD\"/><circle r=\"2.6\" fill=\"#D8CFF0\"/>\n  </g>\n  <rect x=\"51\" y=\"22\" width=\"18\" height=\"4.6\" rx=\"2.3\" fill=\"#3A3550\"/>\n  <ellipse cx=\"44\" cy=\"51\" rx=\"6\" ry=\"7.2\" fill=\"#3A3550\"/>\n  <ellipse cx=\"76\" cy=\"51\" rx=\"6\" ry=\"7.2\" fill=\"#3A3550\"/>\n  <circle cx=\"46.2\" cy=\"48\" r=\"2.3\" fill=\"#fff\"/><circle cx=\"78.2\" cy=\"48\" r=\"2.3\" fill=\"#fff\"/>\n  <circle cx=\"42.4\" cy=\"54.2\" r=\"1.1\" fill=\"#fff\"/><circle cx=\"74.4\" cy=\"54.2\" r=\"1.1\" fill=\"#fff\"/>\n  <ellipse cx=\"31\" cy=\"62\" rx=\"6.5\" ry=\"4\" fill=\"#F28FAE\" opacity=\".6\"/>\n  <ellipse cx=\"89\" cy=\"62\" rx=\"6.5\" ry=\"4\" fill=\"#F28FAE\" opacity=\".6\"/>\n  <ellipse cx=\"60\" cy=\"65\" rx=\"11\" ry=\"7.6\" fill=\"#F4A9BF\" stroke=\"#3A3550\" stroke-width=\"2.3\"/>\n  <ellipse cx=\"56\" cy=\"65\" rx=\"1.7\" ry=\"2.6\" fill=\"#3A3550\"/><ellipse cx=\"64\" cy=\"65\" rx=\"1.7\" ry=\"2.6\" fill=\"#3A3550\"/>\n  <path d=\"M101 22 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z\" fill=\"#F2DFAE\" stroke=\"#3A3550\" stroke-width=\"1.1\" stroke-linejoin=\"round\"/>\n  <path d=\"M110 36 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1z\" fill=\"#F2DFAE\"/>\n  <path id=\"pigMouth\" d=\"M51 77 Q60 87 69 77\" fill=\"none\" stroke=\"#3A3550\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n</g>\n"};
+</script>
+<script>
 (function(){
 "use strict";
 
@@ -12941,7 +13071,7 @@ en:{
   fixedAuto1:"🔁 1 fixed entry recorded automatically", fixedAutoN:"🔁 {n} fixed entries recorded automatically",
   saveCopy:"Save a copy", openCopy:"Open a copy", exportCsv:"Export to Excel (CSV)", copySaved:"Copy saved to your downloads", openQ:"Open this copy with {n} entries? The current data will be replaced.", copyOpened:"Copy opened",
   notCopy:"This file is not a piggy bank copy. Choose the .json file you saved.", nothingExport:"No entries to export yet", csvDone:"CSV file exported",
-  csvHead:["Date","Type","Supplier","Category","Subcategory","Amount","Joint","Paid by","Notes"], csvIn:"Income", csvOut:"Expense", csvSettle:"Settling up", yes:"yes",
+  csvHead:["Date","Type","Supplier","Category","Subcategory","Amount","Joint","Paid by","Notes","Original amount","Original currency","Exchange rate"], csvIn:"Income", csvOut:"Expense", csvSettle:"Settling up", yes:"yes",
   language:"Language", currency:"Currency", footNote:"Your data stays only on this device. Save a copy now and then, as a safety copy and to move the data to another device. Changing the currency only changes the symbol; amounts are not converted.",
   peopleTitle:"👥 The two people", person1:"Person 1", person2:"Person 2", deviceOf:"This device belongs to", nobody:"— not set —",
   peopleHint:"Use the same two names, in the same order, on both people's devices. Joint expenses are split 50/50; in the totals above, each joint expense counts as your half.",
@@ -12964,7 +13094,17 @@ en:{
   eNoRtc:"This browser can't sync. Please update it.", ePrep:"Couldn't prepare the sync on this device.", eNotCode:"That isn't a sync code from the piggy bank.", eStartCode:"That is a start code. Scan the code the other device shows after joining.",
   eRead:"Couldn't read that code. Start again on both devices.", eNotThis:"That code doesn't belong to this sync. Start again on both devices.", eReach:"The devices couldn't reach each other. Check they're on the same Wi-Fi (not a guest network) and try again.", eFail:"The connection failed. Check both devices are on the same Wi-Fi network and try again.",
   undoTitle:"Undo", undoTxt:"This device kept a copy from before {w}, on {d}.", undoBtn:"Go back to that copy", undoQ:"Go back to the copy from before the sync?", undone:"Back to the copy from before the sync", undoWhy:"syncing with the {d}",
-  devNames:{I:"iPhone",P:"iPad",A:"Android phone",M:"Mac",W:"PC",C:"computer"}, otherDevice:"other device"
+  devNames:{I:"iPhone",P:"iPad",A:"Android phone",M:"Mac",W:"PC",C:"computer"}, otherDevice:"other device",
+  vHome:"Home", vList:"Statement", vBreak:"Where it went", vJoint:"Together", vBudget:"Goals", vFixed:"Every month", vSet:"Settings",
+  vListTitle:"Statement", vBreakTitle:"Where the money went", vJointTitle:"Joint expenses", vBudgetTitle:"Monthly goals per category", vFixedTitle:"Every month",
+  recent:"Latest entries", seeAll:"See all", recentEmpty:"Nothing recorded in this period yet.",
+  listSum:"{n} · in {i} · out {o}",
+  jointPaidNS:"Joint — paid by {p}, not split", jointRecvNS:"Joint — received by {p}, not split", notSplit:"not split", jNotSplit:"of which not split: {v}",
+  rateLbl:"Exchange rate: 1 {c} =", rateHint:"How much 1 unit of that currency is worth in your main currency. The app remembers it for next time.", needRate:"Write the exchange rate, e.g. 0.92",
+  curNote:"Your totals are in the main currency. When you record an entry in another currency, the app converts it with the exchange rate you give. Changing the main currency only changes the symbol; amounts are not converted.",
+  ratesTitle:"Saved exchange rates", langCur:"Language and currency",
+  pigTitle:"Your piggy", pigClassic:"Classic piggy", pigCute:"Cuddly piggy", copiesTitle:"Safety copies",
+  suppliers:"Suppliers", close:"Close", noMatch:"New supplier: it will be added to the list"
 },
 pt:{
   title:"Porquinho Mealheiro", sayIdle:"À espera do primeiro registo deste período", sayPos:"Saldo positivo — o porquinho está contente", sayNeg:"Saíram mais do que entraram, neste período", sayEven:"Tudo equilibrado",
@@ -13005,7 +13145,7 @@ pt:{
   fixedAuto1:"🔁 1 despesa fixa registada automaticamente", fixedAutoN:"🔁 {n} despesas fixas registadas automaticamente",
   saveCopy:"Guardar cópia", openCopy:"Abrir cópia", exportCsv:"Exportar para Excel (CSV)", copySaved:"Cópia guardada na pasta de transferências", openQ:"Abrir esta cópia com {n} movimentos? Os dados atuais serão substituídos.", copyOpened:"Cópia aberta com sucesso",
   notCopy:"Este ficheiro não é uma cópia do mealheiro. Escolha o ficheiro .json que guardou.", nothingExport:"Ainda não há movimentos para exportar", csvDone:"Ficheiro CSV exportado",
-  csvHead:["Data","Tipo","Fornecedor","Categoria","Subcategoria","Valor","Conjunta","Paga por","Observações"], csvIn:"Entrada", csvOut:"Saída", csvSettle:"Acerto de contas", yes:"sim",
+  csvHead:["Data","Tipo","Fornecedor","Categoria","Subcategoria","Valor","Conjunta","Paga por","Observações","Valor original","Moeda original","Câmbio"], csvIn:"Entrada", csvOut:"Saída", csvSettle:"Acerto de contas", yes:"sim",
   language:"Língua", currency:"Moeda", footNote:"Os dados ficam guardados apenas neste aparelho. Guarde uma cópia de vez em quando, para ter uma segurança e poder passar os dados para outro aparelho. Mudar a moeda só muda o símbolo; os valores não são convertidos.",
   peopleTitle:"👥 As duas pessoas", person1:"Pessoa 1", person2:"Pessoa 2", deviceOf:"Este aparelho é de", nobody:"— por escolher —",
   peopleHint:"Use os mesmos dois nomes, pela mesma ordem, nos aparelhos das duas pessoas. As despesas conjuntas dividem-se 50/50; nos totais lá em cima, cada despesa conjunta conta a sua metade.",
@@ -13028,7 +13168,17 @@ pt:{
   eNoRtc:"Este navegador não consegue sincronizar. Atualize-o, por favor.", ePrep:"Não foi possível preparar a sincronização neste aparelho.", eNotCode:"Isso não é um código de sincronização do mealheiro.", eStartCode:"Esse é um código de início. Leia o código que o outro aparelho mostra depois de se juntar.",
   eRead:"Não foi possível ler esse código. Comece de novo nos dois aparelhos.", eNotThis:"Esse código não é desta sincronização. Comece de novo nos dois aparelhos.", eReach:"Os aparelhos não se conseguiram encontrar. Confirme que estão na mesma rede Wi-Fi (não numa rede de convidados) e tente de novo.", eFail:"A ligação falhou. Confirme que os dois aparelhos estão na mesma rede Wi-Fi e tente de novo.",
   undoTitle:"Desfazer", undoTxt:"Este aparelho guardou uma cópia de antes de {w}, em {d}.", undoBtn:"Voltar a essa cópia", undoQ:"Voltar à cópia de antes da sincronização?", undone:"De volta à cópia de antes da sincronização", undoWhy:"sincronizar com o {d}",
-  devNames:{I:"iPhone",P:"iPad",A:"telemóvel Android",M:"Mac",W:"PC",C:"computador"}, otherDevice:"outro aparelho"
+  devNames:{I:"iPhone",P:"iPad",A:"telemóvel Android",M:"Mac",W:"PC",C:"computador"}, otherDevice:"outro aparelho",
+  vHome:"Início", vList:"Extrato", vBreak:"Para onde foi?", vJoint:"A dois", vBudget:"Metas", vFixed:"Todos os meses", vSet:"Definições",
+  vListTitle:"Extrato de movimentos", vBreakTitle:"Para onde foi o dinheiro", vJointTitle:"Despesas conjuntas", vBudgetTitle:"Metas mensais por categoria", vFixedTitle:"Todos os meses",
+  recent:"Últimos movimentos", seeAll:"Ver extrato", recentEmpty:"Ainda nada registado neste período.",
+  listSum:"{n} · entradas {i} · saídas {o}",
+  jointPaidNS:"Conjunta — paga por {p}, não dividir", jointRecvNS:"Conjunta — recebida por {p}, não dividir", notSplit:"não dividida", jNotSplit:"das quais não divididas: {v}",
+  rateLbl:"Câmbio: 1 {c} =", rateHint:"Quanto vale 1 unidade dessa moeda na sua moeda principal. A app lembra-se para a próxima vez.", needRate:"Escreva o câmbio, por exemplo 0,92",
+  curNote:"Os totais ficam na moeda principal. Quando regista um movimento noutra moeda, a app converte-o com o câmbio que indicar. Mudar a moeda principal só muda o símbolo; os valores não são convertidos.",
+  ratesTitle:"Câmbios guardados", langCur:"Língua e moeda",
+  pigTitle:"O seu porquinho", pigClassic:"Porquinho clássico", pigCute:"Porquinho fofinho", copiesTitle:"Cópias de segurança",
+  suppliers:"Fornecedores", close:"Fechar", noMatch:"Fornecedor novo: fica na lista depois de registar"
 }};
 
 /* ================= Default categories (both languages) ================= */
@@ -13071,7 +13221,13 @@ function t(k, vars){ let s = L()[k]; if(s===undefined) s = I18N.en[k] ?? k; if(t
 const locale = () => prefs.lang==="pt" ? "pt-PT" : (prefs.cur==="USD" ? "en-US" : "en-IE");
 let money = new Intl.NumberFormat(locale(),{style:"currency",currency:prefs.cur});
 const fmt = v => money.format(v);
-const curSym = () => prefs.cur==="USD" ? "$" : "€";
+const CURS = ["EUR","USD","GBP","CHF","BRL","CAD","AUD","JPY","CNY","INR","NPR","BTN","THB"];
+function symOf(c){ try{ return new Intl.NumberFormat(locale(),{style:"currency",currency:c}).formatToParts(1).find(p=>p.type==="currency").value; }catch(e){ return c; } }
+const curSym = () => symOf(prefs.cur);
+const fmtCur = (v,c) => { try{ return new Intl.NumberFormat(locale(),{style:"currency",currency:c}).format(v); }catch(e){ return v.toFixed(2)+" "+c; } };
+if(!CURS.includes(prefs.cur)) prefs.cur = "EUR";
+if(!prefs.rates || typeof prefs.rates!=="object") prefs.rates = {};
+if(prefs.pig!=="cute") prefs.pig = "classic";
 
 /* ================= Data ================= */
 function load(){
@@ -13113,7 +13269,8 @@ function subName(catId, s){
 const person = i => state.people[i] || (i ? "Will" : "Ana");
 const isSettle = m => m.kind==="settle";
 // what an entry counts for in "my" totals: joint entries count half
-const myAmt = m => isSettle(m) ? 0 : (m.joint ? m.valor/2 : m.valor);
+// joint but not split: it counts in full for the one who paid it (or for this device if not set)
+const myAmt = m => isSettle(m) ? 0 : !m.joint ? m.valor : m.nosplit ? ((state.me===null || state.me===(m.paidBy||0)) ? m.valor : 0) : m.valor/2;
 
 /* ================= Translate the static page ================= */
 function applyLang(){
@@ -13122,7 +13279,7 @@ function applyLang(){
   $$("[data-t]").forEach(el=>{ el.textContent = t(el.dataset.t); });
   $("#langBtn").textContent = prefs.lang==="pt" ? "EN" : "PT";
   $("#langBtn").title = prefs.lang==="pt" ? "Switch to English" : "Mudar para português";
-  $("#fValLbl").textContent = t("value",{s:curSym()});
+  fillCurSelects();
   $("#fVal").placeholder = prefs.lang==="pt" ? "0,00" : "0.00";
   $("#fForn").placeholder = t("supplierPh");
   $("#fObs").placeholder = t("optional");
@@ -13130,11 +13287,31 @@ function applyLang(){
   $("#ncName").placeholder = t("newCatPh");
   $("#prefLang").value = prefs.lang; $("#prefCur").value = prefs.cur;
   money = new Intl.NumberFormat(locale(),{style:"currency",currency:prefs.cur});
+  $("#fornBtn").setAttribute("aria-label", t("suppliers"));
 }
+function fillCurSelects(){
+  const cur = $("#fCur").value || prefs.cur;
+  const opt = c => `<option value="${c}">${esc(symOf(c)===c ? c : symOf(c)+" "+c)}</option>`;
+  $("#fCur").innerHTML = CURS.map(opt).join(""); $("#fCur").value = CURS.includes(cur) ? cur : prefs.cur;
+  $("#prefCur").innerHTML = CURS.map(opt).join(""); $("#prefCur").value = prefs.cur;
+  updRate();
+}
+/* another currency: ask for the exchange rate and show the converted amount */
+function updRate(){
+  const c = $("#fCur").value || prefs.cur, other = c!==prefs.cur;
+  $("#fRateRow").hidden = !other; if(!other) return;
+  $("#fRateLbl").textContent = t("rateLbl",{c:symOf(c)===c ? c : symOf(c)+" ("+c+")"});
+  const v = parseValor($("#fVal").value), r = parseValor($("#fRate").value);
+  $("#fConv").textContent = r>0 ? curSym() + (v>0 ? " → " + fmt(Math.round(v*r*100)/100) : "") : curSym();
+}
+function fmtRate(r){ return r ? (prefs.lang==="pt" ? String(r).replace(".",",") : String(r)) : ""; }
+$("#fCur").addEventListener("change", ()=>{ const c = $("#fCur").value; if(c!==prefs.cur) $("#fRate").value = fmtRate(prefs.rates[c+">"+prefs.cur]); updRate(); });
+["#fVal","#fRate"].forEach(x=>$(x).addEventListener("input", updRate));
+const parseRate = s => { const n = Number(String(s).replace(/\s/g,"").replace(",",".")); return isFinite(n) && n>0 ? Math.round(n*1e6)/1e6 : NaN; };
 function setLang(l){ prefs.lang = l; savePrefs(); applyLang(); refreshFormSelects(); fillShare(); if(!editingId) resetForm(true); render(); }
 $("#langBtn").addEventListener("click", ()=>setLang(prefs.lang==="pt" ? "en" : "pt"));
 $("#prefLang").addEventListener("change", e=>setLang(e.target.value));
-$("#prefCur").addEventListener("change", e=>{ prefs.cur = e.target.value; savePrefs(); applyLang(); render(); });
+$("#prefCur").addEventListener("change", e=>{ prefs.cur = e.target.value; savePrefs(); $("#fCur").value = prefs.cur; applyLang(); render(); });
 
 /* ================= Theme ================= */
 function applyTheme(th){
@@ -13198,8 +13375,9 @@ $$(".seg button").forEach(b=>b.addEventListener("click", ()=>setTipo(b.dataset.t
 
 function fillShare(sel){
   const s = $("#fShare"), v = sel!==undefined ? sel : s.value;
-  const k = tipo==="entrada" ? "jointRecv" : "jointPaid";
-  s.innerHTML = `<option value="">${esc(t("personal"))}</option><option value="0">🤝 ${esc(t(k,{p:person(0)}))}</option><option value="1">🤝 ${esc(t(k,{p:person(1)}))}</option>`;
+  const k = tipo==="entrada" ? "jointRecv" : "jointPaid", kn = k+"NS";
+  s.innerHTML = `<option value="">${esc(t("personal"))}</option><optgroup label="🤝 50/50"><option value="0">🤝 ${esc(t(k,{p:person(0)}))}</option><option value="1">🤝 ${esc(t(k,{p:person(1)}))}</option></optgroup>`+
+    `<optgroup label="🤝 ${esc(t("notSplit"))}"><option value="0n">🤲 ${esc(t(kn,{p:person(0)}))}</option><option value="1n">🤲 ${esc(t(kn,{p:person(1)}))}</option></optgroup>`;
   s.value = v || "";
 }
 function fillCats(selected){
@@ -13245,17 +13423,24 @@ function resetForm(keep=true){
   $("#formTitle").textContent = t("newMov");
   $("#saveBtn").textContent = t("register");
   $("#cancelBtn").hidden = true; $("#fRepWrap").hidden = false;
-  $("#fVal").value = ""; $("#fForn").value = ""; $("#fObs").value = ""; $("#fShare").value = "";
+  $("#fVal").value = ""; $("#fForn").value = ""; $("#fObs").value = ""; $("#fShare").value = ""; hideSugg();
+  $("#fCur").value = prefs.cur; updRate();
   if(!keep) $("#fDate").value = todayISO();
 }
 
 $("#saveBtn").addEventListener("click", ()=>{
-  const date = $("#fDate").value, fornecedor = $("#fForn").value.trim(), valor = parseValor($("#fVal").value);
+  const date = $("#fDate").value, fornecedor = $("#fForn").value.trim(), typed = parseValor($("#fVal").value);
+  const cur = $("#fCur").value || prefs.cur, other = cur!==prefs.cur, rate = other ? parseRate($("#fRate").value) : 1;
   const cat = $("#fCat").value, sub = $("#fSub").value==="__new" ? "" : $("#fSub").value, obs = $("#fObs").value.trim();
-  const share = $("#fShare").value, joint = share!=="", paidBy = joint ? Number(share) : undefined;
+  const share = $("#fShare").value, joint = share!=="", paidBy = joint ? Number(share[0]) : undefined, nosplit = joint && share.endsWith("n");
   if(!date){ toast(t("needDate")); $("#fDate").focus(); return; }
   if(!fornecedor){ toast(t("needSupplier")); $("#fForn").focus(); return; }
-  if(!(valor>0)){ toast(t("needValue")); $("#fVal").focus(); return; }
+  if(!(typed>0)){ toast(t("needValue")); $("#fVal").focus(); return; }
+  if(other && !(rate>0)){ toast(t("needRate")); $("#fRate").focus(); return; }
+  const valor = other ? Math.round(typed*rate*100)/100 : typed;
+  const orig = other ? {v:typed, cur, rate, base:prefs.cur} : null;
+  if(other){ prefs.rates[cur+">"+prefs.cur] = rate; savePrefs(); }
+  const extra = o => { if(orig) o.orig = orig; else delete o.orig; if(nosplit) o.nosplit = true; else delete o.nosplit; return o; };
 
   if(editingId){
     const m = state.movs.find(x=>x.id===editingId);
@@ -13267,14 +13452,15 @@ $("#saveBtn").addEventListener("click", ()=>{
       }
       Object.assign(m,{date,fornecedor,valor,tipo,cat,sub,obs,joint,updated:now()});
       if(joint) m.paidBy = paidBy; else delete m.paidBy;
+      extra(m);
     }
     toast(t("saved"));
   } else {
-    const mov = {id:uid(), created:now(), updated:now(), date, fornecedor, valor, tipo, cat, sub, obs};
+    const mov = extra({id:uid(), created:now(), updated:now(), date, fornecedor, valor, tipo, cat, sub, obs});
     if(joint){ mov.joint = true; mov.paidBy = paidBy; }
     let msg = t("registered",{v:`${tipo==="entrada" ? "+" : "−"}${fmt(valor)}`});
     if($("#fRep").checked){
-      const fx = {id:uid(), fornecedor, valor, tipo, cat, sub, obs, dia:Number(date.slice(8,10)), desde:date.slice(0,7), ativo:true, feitos:[date.slice(0,7)], updated:now()};
+      const fx = extra({id:uid(), fornecedor, valor, tipo, cat, sub, obs, dia:Number(date.slice(8,10)), desde:date.slice(0,7), ativo:true, feitos:[date.slice(0,7)], updated:now()});
       if(joint){ fx.joint = true; fx.paidBy = paidBy; }
       state.fixas.push(fx); mov.fixaId = fx.id; msg += t("repeatsMsg"); $("#fRep").checked = false;
     }
@@ -13283,18 +13469,21 @@ $("#saveBtn").addEventListener("click", ()=>{
     const alerta = tipo==="saida" ? budgetAlert(cat, date.slice(0,7)) : "";
     toast(alerta || msg, !!alerta);
   }
-  save(); resetForm(true); render(); $("#fForn").focus();
+  save(); resetForm(true); render();
 });
 $("#cancelBtn").addEventListener("click", ()=>resetForm(true));
 
 function startEdit(id){
   const m = state.movs.find(x=>x.id===id); if(!m || isSettle(m)) return;
-  editingId = id;
+  editingId = id; goView("home");
   setTipo(m.tipo, false);
-  $("#fDate").value = m.date; $("#fVal").value = fmtInput(m.valor); $("#fForn").value = m.fornecedor;
+  $("#fDate").value = m.date; $("#fForn").value = m.fornecedor;
+  if(m.orig && m.orig.cur && m.orig.base===prefs.cur){ $("#fCur").value = m.orig.cur; $("#fVal").value = fmtInput(m.orig.v); $("#fRate").value = fmtRate(m.orig.rate); }
+  else { $("#fCur").value = prefs.cur; $("#fVal").value = fmtInput(m.valor); }
+  updRate();
   if(state.categories.some(c=>c.id===m.cat)) $("#fCat").value = m.cat;
   fillSubs($("#fCat").value, m.sub);
-  fillShare(m.joint ? String(m.paidBy||0) : "");
+  fillShare(m.joint ? String(m.paidBy||0)+(m.nosplit?"n":"") : "");
   $("#fObs").value = m.obs || "";
   $("#formTitle").textContent = t("editMov"); $("#saveBtn").textContent = t("saveChanges");
   $("#cancelBtn").hidden = false; $("#fRepWrap").hidden = true;
@@ -13302,6 +13491,13 @@ function startEdit(id){
 }
 
 /* ================= Piggy ================= */
+function drawPig(){
+  const d = $("#pigMouth")?.getAttribute("d");
+  $("#pig").innerHTML = PIGS[prefs.pig] || PIGS.classic;
+  if(d) $("#pigMouth").setAttribute("d", d);
+  $$("#pigPick [data-pig]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.pig===prefs.pig)));
+}
+$("#pigPick").addEventListener("click", e=>{ const b = e.target.closest("[data-pig]"); if(!b) return; prefs.pig = b.dataset.pig; savePrefs(); drawPig(); celebrate("entrada"); });
 function celebrate(tp){
   const w = $("#pigWrap"); w.classList.remove("bounce"); void w.offsetWidth; w.classList.add("bounce");
   const coin = document.createElement("span"); coin.className = "coin " + (tp==="entrada" ? "in" : "out"); coin.textContent = curSym();
@@ -13320,9 +13516,18 @@ function render(){
   $("#periodLabel").textContent = periodText();
   $("#mode").value = view.mode;
   $("#prev").disabled = $("#next").disabled = view.mode==="tudo";
-  renderTotals(); renderList(); renderBreak(); renderJoint(); renderOrc(); renderFixas(); renderCats();
-  $("#fornList").innerHTML = [...new Set(live().filter(m=>!isSettle(m)).map(m=>m.fornecedor))].sort((a,b)=>a.localeCompare(b,locale())).map(f=>`<option value="${esc(f)}">`).join("");
+  renderTotals(); renderRecent(); renderList(); renderBreak(); renderJoint(); renderOrc(); renderFixas(); renderCats(); renderRates();
 }
+function renderRecent(){
+  const list = periodMovs().sort(byDateDesc).slice(0,8);
+  $("#recent").innerHTML = list.length ? listHTML(list) : `<div class="empty"><span class="big">🐽</span>${esc(t("recentEmpty"))}</div>`;
+}
+$("#recent").addEventListener("click", e=>onListClick(e));
+function renderRates(){
+  const ks = Object.keys(prefs.rates).filter(k=>k.endsWith(">"+prefs.cur));
+  $("#ratesEl").innerHTML = ks.length ? `<div class="section-title" style="margin-top:10px">💱 ${esc(t("ratesTitle"))}</div>` + ks.map(k=>`<label class="ratesrow">1 ${esc(k.split(">")[0])} = <input data-rate="${esc(k)}" inputmode="decimal" value="${esc(fmtRate(prefs.rates[k]))}"> ${esc(curSym())}</label>`).join("") : "";
+}
+$("#ratesEl").addEventListener("change", e=>{ const k = e.target.dataset.rate; if(!k) return; const r = parseRate(e.target.value); if(r>0) prefs.rates[k] = r; else delete prefs.rates[k]; savePrefs(); renderRates(); });
 const nMov = k => k===1 ? t("nMov1") : t("nMovN",{n:k});
 
 function renderTotals(){
@@ -13348,7 +13553,8 @@ function movLine(m){
       <div class="amt neutral">${fmt(m.valor)}</div>
       <div class="acts"><button data-del="${m.id}" aria-label="${esc(t("del"))}">🗑️</button></div></div>`;
   }
-  const jointTxt = m.joint ? `<span class="shared-tag">🤝 ${esc(t(m.tipo==="entrada"?"recvBy":"paidBy",{p:person(m.paidBy)}))} · ${esc(t("eachHalf",{v:fmt(m.valor/2)}))}</span>` : "";
+  const jointTxt = !m.joint ? "" : m.nosplit ? `<span class="shared-tag nosplit">🤲 ${esc(t(m.tipo==="entrada"?"recvBy":"paidBy",{p:person(m.paidBy)}))} · ${esc(t("notSplit"))}</span>`
+    : `<span class="shared-tag">🤝 ${esc(t(m.tipo==="entrada"?"recvBy":"paidBy",{p:person(m.paidBy)}))} · ${esc(t("eachHalf",{v:fmt(m.valor/2)}))}</span>`;
   return `<div class="mov">
     <span class="badge" style="--c:${esc(c.color)}">${c.emoji}</span>
     <div class="info">
@@ -13356,7 +13562,7 @@ function movLine(m){
       <small>${esc(catName(c))}${m.sub ? " › "+esc(subName(c.id,m.sub)) : ""}${m.fixaId ? `<span class="rep" title="${esc(t("fixedTip"))}">🔁</span>` : ""}${jointTxt}</small>
       ${m.obs ? `<em title="${esc(m.obs)}">${esc(m.obs)}</em>` : ""}
     </div>
-    <div class="amt ${m.tipo==="entrada"?"in":"out"}">${m.tipo==="entrada"?"+":"−"}${fmt(m.valor)}</div>
+    <div class="amt ${m.tipo==="entrada"?"in":"out"}">${m.tipo==="entrada"?"+":"−"}${fmt(m.valor)}${m.orig && m.orig.cur ? `<span class="orig">${esc(fmtCur(m.orig.v, m.orig.cur))}</span>` : ""}</div>
     <div class="acts"><button data-edit="${m.id}" aria-label="${esc(t("edit"))}">✏️</button><button data-del="${m.id}" aria-label="${esc(t("del"))}">🗑️</button></div>
   </div>`;
 }
@@ -13370,6 +13576,8 @@ function renderList(){
     (!fc || m.cat===fc) && (!ft || (ft==="joint" ? m.joint : m.tipo===ft && !isSettle(m))) &&
     (!q || ((m.fornecedor||"")+" "+(m.obs||"")+" "+(m.sub||"")).toLowerCase().includes(q))
   ).sort(byDateDesc);
+  const real = list.filter(m=>!isSettle(m)), si = real.filter(m=>m.tipo==="entrada").reduce((a,m)=>a+myAmt(m),0), so = real.filter(m=>m.tipo==="saida").reduce((a,m)=>a+myAmt(m),0);
+  $("#listSum").textContent = list.length ? t("listSum",{n:nMov(list.length), i:fmt(si), o:fmt(so)}) : "";
   if(!list.length){ $("#list").innerHTML = `<div class="empty"><span class="big">🐽</span>${esc(live().length ? t("emptyFilter") : t("emptyAll"))}</div>`; return; }
   $("#list").innerHTML = listHTML(list);
 }
@@ -13432,7 +13640,7 @@ function renderBreak(){
 function balanceOf(list){
   let b = 0;
   for(const m of list){
-    if(!m.joint || m.deleted) continue;
+    if(!m.joint || m.deleted || m.nosplit) continue;
     const p = m.paidBy ? 1 : 0, sgn = p===0 ? 1 : -1;
     if(isSettle(m)) b += sgn*m.valor;                 // paying the other back reduces what one owes
     else if(m.tipo==="saida") b += sgn*m.valor/2;    // the other owes half of what this one paid
@@ -13456,6 +13664,7 @@ function renderJoint(){
     <div class="jbox"><div class="lbl">${esc(t("jTotal"))} · ${esc(periodText())}</div><div class="v">${fmt(paid[0]+paid[1])}</div></div>
     <div class="jbox"><div class="lbl">${esc(t("jPaidBy",{p:person(0)}))}</div><div class="v">${fmt(paid[0])}</div></div>
     <div class="jbox"><div class="lbl">${esc(t("jPaidBy",{p:person(1)}))}</div><div class="v">${fmt(paid[1])}</div></div></div>
+    ${exp.some(m=>m.nosplit) ? `<p class="hint" style="margin-top:-8px">🤲 ${esc(t("jNotSplit",{v:fmt(exp.filter(m=>m.nosplit).reduce((a,m)=>a+m.valor,0))}))}</p>` : ""}
     <p class="hint"><b>${esc(t("jPeriodBal"))}:</b> ${esc(pb.txt)}</p>`;
   const list = pm.length ? `<div class="section-title">${esc(t("jRecent"))}</div><div id="jList">${listHTML([...pm].sort(byDateDesc))}</div>` : `<p class="hint">${esc(t("jNone"))}</p>`;
   $("#jointEl").innerHTML = hero + boxes + list;
@@ -13471,7 +13680,7 @@ $("#jointEl").addEventListener("click", e=>{
   save(); render(); toast(t("settleDone"));
 });
 ["#p0","#p1"].forEach((s,i)=>$(s).addEventListener("change", e=>{ const v = e.target.value.trim(); if(v){ state.people[i] = v; save(); fillShare(); render(); } }));
-$("#pMe").addEventListener("change", e=>{ state.me = e.target.value==="" ? null : Number(e.target.value); save(); });
+$("#pMe").addEventListener("change", e=>{ state.me = e.target.value==="" ? null : Number(e.target.value); save(); render(); });
 
 /* ================= Categories ================= */
 function renderCats(){
@@ -13577,7 +13786,8 @@ function generateFixas(){
         const id = `${f.id}-${ym}`;   // the same id on both devices, so a joint fixed entry is never doubled
         if(!state.movs.some(x=>x.id===id)){
           const mov = {id, created:now(), updated:now(), date:`${ym}-${pad(d)}`, fornecedor:f.fornecedor, valor:f.valor, tipo:f.tipo, cat:f.cat, sub:f.sub, obs:f.obs, fixaId:f.id};
-          if(f.joint){ mov.joint = true; mov.paidBy = f.paidBy||0; }
+          if(f.joint){ mov.joint = true; mov.paidBy = f.paidBy||0; if(f.nosplit) mov.nosplit = true; }
+          if(f.orig) mov.orig = {...f.orig};
           state.movs.push(mov); n++;
         }
         f.feitos.push(ym);
@@ -13596,7 +13806,7 @@ function renderFixas(){
     return `<div class="fixa ${f.ativo ? "" : "paused"}">
       <span class="badge sm" style="--c:${esc(c.color)};grid-row:auto">${c.emoji}</span>
       <div class="info"><strong>${esc(f.fornecedor)}</strong>
-        <small>${esc(catName(c))}${f.sub ? " › "+esc(subName(c.id,f.sub)) : ""}, ${esc(f.ativo ? t("everyMonth",{d:f.dia}) : t("paused"))}${f.joint ? `<span class="shared-tag">🤝 ${esc(t(f.tipo==="entrada"?"recvBy":"paidBy",{p:person(f.paidBy)}))}</span>` : ""}</small></div>
+        <small>${esc(catName(c))}${f.sub ? " › "+esc(subName(c.id,f.sub)) : ""}, ${esc(f.ativo ? t("everyMonth",{d:f.dia}) : t("paused"))}${f.joint ? `<span class="shared-tag${f.nosplit?" nosplit":""}">${f.nosplit?"🤲":"🤝"} ${esc(t(f.tipo==="entrada"?"recvBy":"paidBy",{p:person(f.paidBy)}))}${f.nosplit?" · "+esc(t("notSplit")):""}</span>` : ""}</small></div>
       <div class="amt ${f.tipo==="entrada" ? "in" : "out"}">${f.tipo==="entrada" ? "+" : "−"}${fmt(f.valor)}</div>
       <div class="ctrls">
         <label>${esc(t("amount"))} <input data-fval="${f.id}" inputmode="decimal" value="${fmtInput(f.valor)}"></label>
@@ -13616,6 +13826,7 @@ $("#fixasEl").addEventListener("click", e=>{
     const v = parseValor(document.querySelector(`[data-fval="${id}"]`).value), d = Math.round(Number(document.querySelector(`[data-fdia="${id}"]`).value));
     if(!(v>0)){ toast(t("needValue")); return; }
     if(!(d>=1 && d<=31)){ toast(t("needDay")); return; }
+    if(v!==f.valor) delete f.orig;
     f.valor = v; f.dia = d; f.updated = now(); save(); renderFixas(); toast(t("fixedChanged",{f:f.fornecedor}));
   }
   if(tg){
@@ -13632,11 +13843,63 @@ $("#fixasEl").addEventListener("click", e=>{
 });
 
 /* ================= Tabs ================= */
-$$(".tabs button").forEach(b=>b.addEventListener("click", ()=>{
-  $$(".tabs button").forEach(x=>x.setAttribute("aria-selected", String(x===b)));
-  $$("[data-pane]").forEach(p=>p.hidden = p.dataset.pane!==b.dataset.tab);
-  if(b.dataset.tab!=="joint" && SY.step==="idle") stopCam();
-}));
+let curView = "home";
+function goView(v){
+  if(!$(`.view[data-v="${v}"]`)) v = "home";
+  curView = v;
+  $$("#mainTabs [data-view]").forEach(b=>{ const on = b.dataset.view===v; b.setAttribute("aria-selected", String(on)); if(on) b.scrollIntoView({block:"nearest", inline:"center"}); });
+  $$(".view").forEach(p=>p.hidden = p.dataset.v!==v);
+  $("#totals").hidden = !["home","extrato","break"].includes(v);
+  if(v!=="joint" && SY.step==="idle") stopCam();
+  hideSugg();
+  try{ sessionStorage.setItem("mealheiro-view", v); }catch(e){}
+}
+$("#mainTabs").addEventListener("click", e=>{ const b = e.target.closest("[data-view]"); if(!b) return; goView(b.dataset.view); window.scrollTo({top:0}); });
+document.addEventListener("click", e=>{ const g = e.target.closest("[data-go]"); if(g){ goView(g.dataset.go); window.scrollTo({top:0}); } });
+
+/* ================= Supplier list: opens, filters as you type, and always closes ================= */
+const fold = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+let suggItems = [], suggOn = -1;
+function suppliers(){
+  const n = new Map();
+  for(const m of live()) if(!isSettle(m) && m.fornecedor){ const k = m.fornecedor.trim(), o = n.get(k) || {name:k, n:0, last:m}; o.n++; if((m.date||"") >= (o.last.date||"")) o.last = m; n.set(k, o); }
+  return [...n.values()].sort((a,b)=>b.n-a.n || a.name.localeCompare(b.name, locale()));
+}
+function showSugg(all){
+  const q = fold($("#fForn").value.trim()), list = suppliers();
+  suggItems = (all || !q ? list : list.filter(x=>fold(x.name).includes(q))).slice(0, all ? 200 : 8);
+  if(!all && q && suggItems.length===1 && fold(suggItems[0].name)===q) suggItems = [];
+  const box = $("#fornSug");
+  if(!suggItems.length && !(q && !all)){ hideSugg(); return; }
+  suggOn = -1;
+  box.innerHTML = `<div class="sh"><span>${esc(t("suppliers"))}</span><button type="button" data-sclose aria-label="${esc(t("close"))}">✕</button></div>` +
+    (suggItems.length ? suggItems.map((x,i)=>{ const c = catById(x.last.cat); return `<button type="button" class="opt" data-si="${i}" role="option"><span>${esc(x.name)}</span><small>${c.emoji} ${esc(catName(c))}</small></button>`; }).join("")
+      : `<div class="hint" style="padding:6px 10px;margin:0">${esc(t("noMatch"))}</div>`);
+  box.hidden = false; $("#fForn").setAttribute("aria-expanded","true");
+}
+function hideSugg(){ const b = $("#fornSug"); if(b){ b.hidden = true; b.innerHTML = ""; } $("#fForn")?.setAttribute("aria-expanded","false"); suggItems = []; }
+function pickSugg(i){
+  const x = suggItems[i]; if(!x) return;
+  $("#fForn").value = x.name; hideSugg();
+  // a known supplier: suggest the category and subcategory used last time
+  if(!editingId && x.last && state.categories.some(c=>c.id===x.last.cat)){
+    const c = catById(x.last.cat); if(c.tipo && c.tipo!==tipo) setTipo(c.tipo, false);
+    $("#fCat").value = c.id; fillSubs(c.id, x.last.sub||"");
+  }
+}
+$("#fForn").addEventListener("input", ()=>showSugg(false));
+$("#fForn").addEventListener("keydown", e=>{
+  const box = $("#fornSug"); if(box.hidden) return;
+  const opts = $$("#fornSug .opt");
+  if(e.key==="Escape"){ hideSugg(); e.preventDefault(); }
+  else if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(!opts.length) return; suggOn = (suggOn + (e.key==="ArrowDown"?1:-1) + opts.length) % opts.length; opts.forEach((o,i)=>o.classList.toggle("on", i===suggOn)); opts[suggOn].scrollIntoView({block:"nearest"}); }
+  else if(e.key==="Enter" && suggOn>=0){ e.preventDefault(); pickSugg(suggOn); }
+  else if(e.key==="Tab") hideSugg();
+});
+$("#fornBtn").addEventListener("click", ()=>{ if($("#fornSug").hidden) showSugg(true); else hideSugg(); });
+$("#fornSug").addEventListener("mousedown", e=>e.preventDefault());   // keep the typing focus while choosing
+$("#fornSug").addEventListener("click", e=>{ if(e.target.closest("[data-sclose]")) return hideSugg(); const o = e.target.closest("[data-si]"); if(o) pickSugg(Number(o.dataset.si)); });
+document.addEventListener("pointerdown", e=>{ if(!e.target.closest(".sugg-field")) hideSugg(); });
 
 /* ================= Copies and export ================= */
 function download(name, text, type){
@@ -13668,7 +13931,8 @@ $("#expCsv").addEventListener("click", ()=>{
   const head = t("csvHead").map(cell).join(sep);
   const rows = [...ms].sort((a,b)=>a.date.localeCompare(b.date)).map(m=>isSettle(m)
     ? [m.date, t("csvSettle"), t("settleTxt",{a:person(m.paidBy),b:person(1-m.paidBy)}), "", "", num(m.valor), t("yes"), person(m.paidBy), ""]
-    : [m.date, m.tipo==="entrada"?t("csvIn"):t("csvOut"), m.fornecedor, catName(catById(m.cat)), subName(m.cat,m.sub||""), num(m.tipo==="saida" ? -m.valor : m.valor), m.joint?t("yes"):"", m.joint?person(m.paidBy):"", m.obs||""]
+    : [m.date, m.tipo==="entrada"?t("csvIn"):t("csvOut"), m.fornecedor, catName(catById(m.cat)), subName(m.cat,m.sub||""), num(m.tipo==="saida" ? -m.valor : m.valor), m.joint?t("yes")+(m.nosplit?" ("+t("notSplit")+")":""):"", m.joint?person(m.paidBy):"", m.obs||"",
+       m.orig?num(m.orig.v):"", m.orig?m.orig.cur:"", m.orig?String(m.orig.rate):""]
   ).map(r=>r.map(cell).join(sep));
   download(`mealheiro-${todayISO()}.csv`, "﻿" + [head,...rows].join("\r\n"), "text/csv;charset=utf-8");
   toast(t("csvDone"));
@@ -13875,8 +14139,11 @@ fillSubs($("#fCat").value);
 setTipo("saida", false);
 resetForm(true);
 $("#fVal").addEventListener("keydown", e=>{ if(e.key==="Enter") $("#saveBtn").click(); });
-$("#fForn").addEventListener("keydown", e=>{ if(e.key==="Enter") $("#saveBtn").click(); });
+$("#fForn").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.defaultPrevented) $("#saveBtn").click(); });
+drawPig();
 render(); renderSync();
+let startView = "home"; try{ startView = sessionStorage.getItem("mealheiro-view") || "home"; }catch(e){}
+goView(startView);
 if(/^https?:/.test(location.protocol) && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 window.__mh = {get state(){return state}, mergeJoint, jointPayload, balanceOf, parseValor, setLang};
 })();
