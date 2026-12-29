@@ -373,6 +373,9 @@ details summary{cursor:pointer}
 }
 .form-card{top:calc(env(safe-area-inset-top,0px) + 78px)}
 .row2.dv{grid-template-columns:minmax(0,1fr)}
+.jgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.jbox.owe .owd{font-size:.82rem;font-weight:700;color:var(--muted);margin-top:2px}
+@media (max-width:620px){ .jgrid.two{grid-template-columns:1fr 1fr} }
 </style>
 </head>
 <body>
@@ -575,7 +578,6 @@ details summary{cursor:pointer}
           <select id="prefCur"></select></label>
       </div>
       <p class="hint" data-t="curNote"></p>
-      <div id="ratesEl"></div>
     </section>
 
     <section class="card">
@@ -13099,8 +13101,9 @@ en:{
   vListTitle:"Statement", vBreakTitle:"Where the money went", vJointTitle:"Joint expenses", vBudgetTitle:"Monthly goals per category", vFixedTitle:"Every month",
   recent:"Latest entries", seeAll:"See all", recentEmpty:"Nothing recorded in this period yet.",
   listSum:"{n} · in {i} · out {o}",
-  jointPaidNS:"Joint — paid by {p}, not split", jointRecvNS:"Joint — received by {p}, not split", notSplit:"not split", jNotSplit:"of which not split: {v}",
-  rateLbl:"Exchange rate: 1 {c} =", rateHint:"How much 1 unit of that currency is worth in your main currency. The app remembers it for next time.", needRate:"Write the exchange rate, e.g. 0.92",
+  jointPaidNS:"Joint — paid by {p}, not split ({o} owes it all)", jointRecvNS:"Joint — received by {p}, not split (all of it is {o}'s)", notSplit:"not split", jNotSplit:"of which not split: {v}",
+  owTitle:"{a} owes {b}", owHalf:"halves {v}", owWhole:"whole {v}", owPaid:"already paid back {v}", owPeriod:"Who owes whom in {p}", owesAll:"{p} owes all of it",
+  rateLbl:"Exchange rate: 1 {c} =", rateHint:"How much 1 unit of that currency is worth in your main currency, on the day of this entry.", needRate:"Write the exchange rate, e.g. 0.92",
   curNote:"Your totals are in the main currency. When you record an entry in another currency, the app converts it with the exchange rate you give. Changing the main currency only changes the symbol; amounts are not converted.",
   ratesTitle:"Saved exchange rates", langCur:"Language and currency",
   pigTitle:"Your piggy", pigClassic:"Classic piggy", pigCute:"Cuddly piggy", copiesTitle:"Safety copies",
@@ -13173,8 +13176,9 @@ pt:{
   vListTitle:"Extrato de movimentos", vBreakTitle:"Para onde foi o dinheiro", vJointTitle:"Despesas conjuntas", vBudgetTitle:"Metas mensais por categoria", vFixedTitle:"Todos os meses",
   recent:"Últimos movimentos", seeAll:"Ver extrato", recentEmpty:"Ainda nada registado neste período.",
   listSum:"{n} · entradas {i} · saídas {o}",
-  jointPaidNS:"Conjunta — paga por {p}, não dividir", jointRecvNS:"Conjunta — recebida por {p}, não dividir", notSplit:"não dividida", jNotSplit:"das quais não divididas: {v}",
-  rateLbl:"Câmbio: 1 {c} =", rateHint:"Quanto vale 1 unidade dessa moeda na sua moeda principal. A app lembra-se para a próxima vez.", needRate:"Escreva o câmbio, por exemplo 0,92",
+  jointPaidNS:"Conjunta — paga por {p}, sem dividir ({o} deve tudo)", jointRecvNS:"Conjunta — recebida por {p}, sem dividir (é tudo de {o})", notSplit:"não dividida", jNotSplit:"das quais não divididas: {v}",
+  owTitle:"{a} deve a {b}", owHalf:"metades {v}", owWhole:"por inteiro {v}", owPaid:"já devolvido {v}", owPeriod:"Quem deve a quem em {p}", owesAll:"{p} deve tudo",
+  rateLbl:"Câmbio: 1 {c} =", rateHint:"Quanto vale 1 unidade dessa moeda na sua moeda principal, no dia deste movimento.", needRate:"Escreva o câmbio, por exemplo 0,92",
   curNote:"Os totais ficam na moeda principal. Quando regista um movimento noutra moeda, a app converte-o com o câmbio que indicar. Mudar a moeda principal só muda o símbolo; os valores não são convertidos.",
   ratesTitle:"Câmbios guardados", langCur:"Língua e moeda",
   pigTitle:"O seu porquinho", pigClassic:"Porquinho clássico", pigCute:"Porquinho fofinho", copiesTitle:"Cópias de segurança",
@@ -13226,7 +13230,7 @@ function symOf(c){ try{ return new Intl.NumberFormat(locale(),{style:"currency",
 const curSym = () => symOf(prefs.cur);
 const fmtCur = (v,c) => { try{ return new Intl.NumberFormat(locale(),{style:"currency",currency:c}).format(v); }catch(e){ return v.toFixed(2)+" "+c; } };
 if(!CURS.includes(prefs.cur)) prefs.cur = "EUR";
-if(!prefs.rates || typeof prefs.rates!=="object") prefs.rates = {};
+delete prefs.rates;
 if(prefs.pig!=="cute") prefs.pig = "classic";
 
 /* ================= Data ================= */
@@ -13269,8 +13273,8 @@ function subName(catId, s){
 const person = i => state.people[i] || (i ? "Will" : "Ana");
 const isSettle = m => m.kind==="settle";
 // what an entry counts for in "my" totals: joint entries count half
-// joint but not split: it counts in full for the one who paid it (or for this device if not set)
-const myAmt = m => isSettle(m) ? 0 : !m.joint ? m.valor : m.nosplit ? ((state.me===null || state.me===(m.paidBy||0)) ? m.valor : 0) : m.valor/2;
+// joint and not split: the whole amount belongs to the other person (the one who did not pay or receive it)
+const myAmt = m => isSettle(m) ? 0 : !m.joint ? m.valor : m.nosplit ? ((state.me!==null && state.me!==(m.paidBy||0)) ? m.valor : 0) : m.valor/2;
 
 /* ================= Translate the static page ================= */
 function applyLang(){
@@ -13305,7 +13309,7 @@ function updRate(){
   $("#fConv").textContent = r>0 ? curSym() + (v>0 ? " → " + fmt(Math.round(v*r*100)/100) : "") : curSym();
 }
 function fmtRate(r){ return r ? (prefs.lang==="pt" ? String(r).replace(".",",") : String(r)) : ""; }
-$("#fCur").addEventListener("change", ()=>{ const c = $("#fCur").value; if(c!==prefs.cur) $("#fRate").value = fmtRate(prefs.rates[c+">"+prefs.cur]); updRate(); });
+$("#fCur").addEventListener("change", ()=>{ $("#fRate").value = ""; updRate(); if($("#fCur").value!==prefs.cur) $("#fRate").focus(); });
 ["#fVal","#fRate"].forEach(x=>$(x).addEventListener("input", updRate));
 const parseRate = s => { const n = Number(String(s).replace(/\s/g,"").replace(",",".")); return isFinite(n) && n>0 ? Math.round(n*1e6)/1e6 : NaN; };
 function setLang(l){ prefs.lang = l; savePrefs(); applyLang(); refreshFormSelects(); fillShare(); if(!editingId) resetForm(true); render(); }
@@ -13377,7 +13381,7 @@ function fillShare(sel){
   const s = $("#fShare"), v = sel!==undefined ? sel : s.value;
   const k = tipo==="entrada" ? "jointRecv" : "jointPaid", kn = k+"NS";
   s.innerHTML = `<option value="">${esc(t("personal"))}</option><optgroup label="🤝 50/50"><option value="0">🤝 ${esc(t(k,{p:person(0)}))}</option><option value="1">🤝 ${esc(t(k,{p:person(1)}))}</option></optgroup>`+
-    `<optgroup label="🤝 ${esc(t("notSplit"))}"><option value="0n">🤲 ${esc(t(kn,{p:person(0)}))}</option><option value="1n">🤲 ${esc(t(kn,{p:person(1)}))}</option></optgroup>`;
+    `<optgroup label="🤝 ${esc(t("notSplit"))}"><option value="0n">🤲 ${esc(t(kn,{p:person(0),o:person(1)}))}</option><option value="1n">🤲 ${esc(t(kn,{p:person(1),o:person(0)}))}</option></optgroup>`;
   s.value = v || "";
 }
 function fillCats(selected){
@@ -13439,7 +13443,6 @@ $("#saveBtn").addEventListener("click", ()=>{
   if(other && !(rate>0)){ toast(t("needRate")); $("#fRate").focus(); return; }
   const valor = other ? Math.round(typed*rate*100)/100 : typed;
   const orig = other ? {v:typed, cur, rate, base:prefs.cur} : null;
-  if(other){ prefs.rates[cur+">"+prefs.cur] = rate; savePrefs(); }
   const extra = o => { if(orig) o.orig = orig; else delete o.orig; if(nosplit) o.nosplit = true; else delete o.nosplit; return o; };
 
   if(editingId){
@@ -13516,18 +13519,13 @@ function render(){
   $("#periodLabel").textContent = periodText();
   $("#mode").value = view.mode;
   $("#prev").disabled = $("#next").disabled = view.mode==="tudo";
-  renderTotals(); renderRecent(); renderList(); renderBreak(); renderJoint(); renderOrc(); renderFixas(); renderCats(); renderRates();
+  renderTotals(); renderRecent(); renderList(); renderBreak(); renderJoint(); renderOrc(); renderFixas(); renderCats();
 }
 function renderRecent(){
   const list = periodMovs().sort(byDateDesc).slice(0,8);
   $("#recent").innerHTML = list.length ? listHTML(list) : `<div class="empty"><span class="big">🐽</span>${esc(t("recentEmpty"))}</div>`;
 }
 $("#recent").addEventListener("click", e=>onListClick(e));
-function renderRates(){
-  const ks = Object.keys(prefs.rates).filter(k=>k.endsWith(">"+prefs.cur));
-  $("#ratesEl").innerHTML = ks.length ? `<div class="section-title" style="margin-top:10px">💱 ${esc(t("ratesTitle"))}</div>` + ks.map(k=>`<label class="ratesrow">1 ${esc(k.split(">")[0])} = <input data-rate="${esc(k)}" inputmode="decimal" value="${esc(fmtRate(prefs.rates[k]))}"> ${esc(curSym())}</label>`).join("") : "";
-}
-$("#ratesEl").addEventListener("change", e=>{ const k = e.target.dataset.rate; if(!k) return; const r = parseRate(e.target.value); if(r>0) prefs.rates[k] = r; else delete prefs.rates[k]; savePrefs(); renderRates(); });
 const nMov = k => k===1 ? t("nMov1") : t("nMovN",{n:k});
 
 function renderTotals(){
@@ -13553,7 +13551,7 @@ function movLine(m){
       <div class="amt neutral">${fmt(m.valor)}</div>
       <div class="acts"><button data-del="${m.id}" aria-label="${esc(t("del"))}">🗑️</button></div></div>`;
   }
-  const jointTxt = !m.joint ? "" : m.nosplit ? `<span class="shared-tag nosplit">🤲 ${esc(t(m.tipo==="entrada"?"recvBy":"paidBy",{p:person(m.paidBy)}))} · ${esc(t("notSplit"))}</span>`
+  const jointTxt = !m.joint ? "" : m.nosplit ? `<span class="shared-tag nosplit">🤲 ${esc(t(m.tipo==="entrada"?"recvBy":"paidBy",{p:person(m.paidBy)}))} · ${esc(t("owesAll",{p:person(m.tipo==="entrada"?(m.paidBy||0):1-(m.paidBy||0))}))}</span>`
     : `<span class="shared-tag">🤝 ${esc(t(m.tipo==="entrada"?"recvBy":"paidBy",{p:person(m.paidBy)}))} · ${esc(t("eachHalf",{v:fmt(m.valor/2)}))}</span>`;
   return `<div class="mov">
     <span class="badge" style="--c:${esc(c.color)}">${c.emoji}</span>
@@ -13637,16 +13635,26 @@ function renderBreak(){
 
 /* ================= Joint expenses ================= */
 // positive result = person 1 owes person 0 (e.g. Will owes Ana)
-function balanceOf(list){
-  let b = 0;
+// what each person owes the other: owe[i] = what person i owes the other one; paid[i] = what i already paid back
+function owesOf(list){
+  const r = {owe:[0,0], half:[0,0], whole:[0,0], paid:[0,0]};
   for(const m of list){
-    if(!m.joint || m.deleted || m.nosplit) continue;
-    const p = m.paidBy ? 1 : 0, sgn = p===0 ? 1 : -1;
-    if(isSettle(m)) b += sgn*m.valor;                 // paying the other back reduces what one owes
-    else if(m.tipo==="saida") b += sgn*m.valor/2;    // the other owes half of what this one paid
-    else b -= sgn*m.valor/2;                          // income received by one: half belongs to the other
+    if(!m.joint || m.deleted) continue;
+    const p = m.paidBy ? 1 : 0, o = 1-p;
+    if(isSettle(m)){ r.paid[p] += m.valor; continue; }
+    const part = m.nosplit ? m.valor : m.valor/2;
+    const debtor = m.tipo==="saida" ? o : p;     // expense: the other owes; income received: p owes the other
+    r.owe[debtor] += part; (m.nosplit ? r.whole : r.half)[debtor] += part;
   }
-  return Math.round(b*100)/100;
+  for(const k of ["owe","half","whole","paid"]) r[k] = r[k].map(v=>Math.round(v*100)/100);
+  return r;
+}
+function balanceOf(list){ const r = owesOf(list); return Math.round(((r.owe[1]-r.paid[1]) - (r.owe[0]-r.paid[0]))*100)/100; }
+function owesHTML(r){
+  const row = i => { const a = person(i), b = person(1-i), net = Math.round((r.owe[i]-r.paid[i])*100)/100;
+    const parts = [r.half[i] ? t("owHalf",{v:fmt(r.half[i])}) : "", r.whole[i] ? t("owWhole",{v:fmt(r.whole[i])}) : "", r.paid[i] ? t("owPaid",{v:fmt(r.paid[i])}) : ""].filter(Boolean).join(" · ");
+    return `<div class="jbox owe"><div class="lbl">${esc(t("owTitle",{a,b}))}</div><div class="v">${fmt(net)}</div>${parts ? `<div class="owd">${esc(parts)}</div>` : ""}</div>`; };
+  return `<div class="jgrid two">${row(0)}${row(1)}</div>`;
 }
 function oweText(b){
   if(Math.abs(b)<0.005) return {txt:t("jointEven"), even:true};
@@ -13659,12 +13667,13 @@ function renderJoint(){
   const pb = oweText(balanceOf(pm));
   let hero = `<div class="joint-hero ${o.even?"even":""}"><div class="big">${esc(o.txt)}</div><div class="sub">${esc(t("jointHeroSub"))}</div>`;
   if(!o.even) hero += `<div class="settle-row"><input id="settleAmt" inputmode="decimal" value="${fmtInput(o.amt)}" aria-label="${esc(t("settleAmt"))}"><button class="btn small" id="settleBtn" data-debtor="${o.debtor}">${esc(t("settleBtn",{a:person(o.debtor), b:person(1-o.debtor)}))}</button></div>`;
-  hero += `</div>`;
+  hero += `</div>` + owesHTML(owesOf(all));
   const boxes = `<div class="jgrid">
     <div class="jbox"><div class="lbl">${esc(t("jTotal"))} · ${esc(periodText())}</div><div class="v">${fmt(paid[0]+paid[1])}</div></div>
     <div class="jbox"><div class="lbl">${esc(t("jPaidBy",{p:person(0)}))}</div><div class="v">${fmt(paid[0])}</div></div>
     <div class="jbox"><div class="lbl">${esc(t("jPaidBy",{p:person(1)}))}</div><div class="v">${fmt(paid[1])}</div></div></div>
     ${exp.some(m=>m.nosplit) ? `<p class="hint" style="margin-top:-8px">🤲 ${esc(t("jNotSplit",{v:fmt(exp.filter(m=>m.nosplit).reduce((a,m)=>a+m.valor,0))}))}</p>` : ""}
+    <div class="section-title" style="margin-top:6px">${esc(t("owPeriod",{p:periodText()}))}</div>${owesHTML(owesOf(pm))}
     <p class="hint"><b>${esc(t("jPeriodBal"))}:</b> ${esc(pb.txt)}</p>`;
   const list = pm.length ? `<div class="section-title">${esc(t("jRecent"))}</div><div id="jList">${listHTML([...pm].sort(byDateDesc))}</div>` : `<p class="hint">${esc(t("jNone"))}</p>`;
   $("#jointEl").innerHTML = hero + boxes + list;
